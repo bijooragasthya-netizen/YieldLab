@@ -1,0 +1,42 @@
+# CryptoPulse: code documentation
+
+## Run
+1. Install Python 3.10 or newer.
+2. In this folder: `pip install -r requirements.txt`
+3. `streamlit run app.py`
+
+## Files
+| File | Purpose |
+|---|---|
+| app.py | The dashboard, with comments |
+| requirements.txt | Python libraries needed |
+| .streamlit/config.toml | Dark theme (hidden folder; keep it) |
+| Crypto_5_Years_Historical_Data.xlsx | Team's price data |
+
+## Parts of app.py
+| Part | What it does |
+|---|---|
+| load_data | Reads one sheet per coin |
+| rsi | 14-day RSI, simple average version |
+| stats | Return, volatility, Sharpe ratio, biggest fall, volume |
+| get_news | Google News RSS plus word-list tagging |
+| show_news | Displays headlines |
+| gauge | Dial charts |
+| Page section | Sidebar, coin cards and four tabs |
+
+## Formulas
+- Daily return = today's close / yesterday's close - 1
+- Volatility = standard deviation of daily returns x square root of 365
+- Sharpe = (average daily return x 365 - risk-free rate) / volatility
+- Biggest fall = lowest value of price / highest price so far - 1 (within the chosen period)
+
+## Assumptions and limits
+- Risk-free rate defaults to 4%. This is a placeholder: replace it with a sourced figure.
+- Prices are historical, not live.
+- News tags read headline words only, so they miss context and sarcasm.
+
+## Not built yet
+DeFi yield simulator, live prices, report generation, online deployment.
+
+## AI use
+Code and this document were written with Claude (Anthropic). Record the prompts for citation.

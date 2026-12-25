@@ -1,4 +1,4 @@
-# CryptoPulse: code documentation
+# YieldLab: code documentation
 
 ## Run
 1. Install Python 3.10 or newer.
@@ -40,3 +40,9 @@ DeFi yield simulator, live prices, report generation, online deployment.
 
 ## AI use
 Code and this document were written with Claude (Anthropic). Record the prompts for citation.
+
+## Risk questionnaire ("My risk profile" tab)
+- Score = sum of (rating / 5 x weight). Weights: risk tolerance 35, horizon 25, loss capacity 25, DeFi knowledge 15.
+- Bands (assumption): below 40 Conservative, 40 to 69 Moderate, 70 and above Aggressive.
+- Safety rules: horizon under 1 month gives no strategy. Beginner, low tolerance, loss under 5% or capital preservation limits the suggestion to yield optimisation.
+- The answer ratings, bands and rules are assumptions to be tested by the team.

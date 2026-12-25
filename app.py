@@ -1,4 +1,4 @@
-"""CryptoPulse: five-coin dashboard (Project 2, interface).  Run with: streamlit run app.py"""
+"""YieldLab: five-coin dashboard (Project 2, interface).  Run with: streamlit run app.py"""
 import xml.etree.ElementTree as ET          # reads the RSS news feed
 from email.utils import parsedate_to_datetime  # converts RSS dates
 import re
@@ -16,7 +16,7 @@ GOOD = {"surge", "surges", "rally", "rallies", "gain", "gains", "soar", "soars",
 BAD = {"crash", "crashes", "fall", "falls", "drop", "drops", "plunge", "plunges", "hack", "exploit",
        "bearish", "ban", "lawsuit", "fraud", "selloff", "slump", "slumps", "losses", "fear"}
 
-st.set_page_config(page_title="CryptoPulse", layout="wide")
+st.set_page_config(page_title="YieldLab", layout="wide")
 
 
 # ---------- Data ----------
@@ -93,7 +93,7 @@ def gauge(value, title, top):
 data = load_data()
 last_day = data["Bitcoin"].index.max()
 
-st.title("CryptoPulse")
+st.title("YieldLab")
 st.caption(f"Prices are historical, up to {last_day:%d %b %Y} (not live). News is fetched online. "
            "Educational use only, not financial advice.")
 
@@ -114,7 +114,8 @@ for col, coin in zip(st.columns(5), COINS):
         st.line_chart(d["Close"].tail(30) - d["Close"].tail(30).min(), height=80)  # shape only
         st.caption(f"Day range ${d['Low'].iloc[-1]:,.{dp}f} to ${d['High'].iloc[-1]:,.{dp}f}")
 
-overview, detail, compare, news_tab = st.tabs(["Overview", "Coin detail", "Compare", "Latest news and trends"])
+overview, detail, compare, news_tab, risk_tab = st.tabs(
+    ["Overview", "Coin detail", "Compare", "Latest news and trends", "My risk profile"])
 
 with overview:
     # Coloured bar per coin: who rose and who fell on the last day
@@ -190,3 +191,52 @@ with news_tab:
         show_news(items[:30])
     except (requests.RequestException, ET.ParseError):
         st.error("Could not load news. Check your internet connection and press Refresh news.")
+
+# ---------- Investor questionnaire (from the team's working notes) ----------
+# Each answer has a rating from 0 to 5. These ratings are assumptions: change if needed.
+QUESTIONS = {
+    "risk": ("What is your risk tolerance?", {
+        "Low: I want to limit potential losses": 1,
+        "Moderate: I accept some volatility": 3,
+        "High: I accept substantial risk": 5}),
+    "knowledge": ("How familiar are you with DeFi?", {"Beginner": 1, "Intermediate": 3, "Advanced": 5}),
+    "horizon": ("How long do you intend to invest?", {
+        "Less than 1 month": 0, "1 to 6 months": 2, "6 to 12 months": 3, "More than 1 year": 5}),
+    "loss": ("What loss could you financially absorb?", {
+        "Less than 5%": 1, "5% to 10%": 2, "10% to 25%": 4, "More than 25%": 5}),
+    "goal": ("What is your main investment objective?", {  # not scored: notes give it no weight
+        "Preserving capital": 0, "Generating yield income": 0,
+        "Seeking capital growth": 0, "Balancing return and risk": 0}),
+}
+# Investor suitability weights from the notes (total 100)
+WEIGHTS = {"risk": 35, "horizon": 25, "loss": 25, "knowledge": 15}
+
+with risk_tab:
+    st.subheader("Investor risk profile")
+    with st.form("profile"):
+        answers = {key: st.radio(q, list(options), index=None) for key, (q, options) in QUESTIONS.items()}
+        sent = st.form_submit_button("Show my risk score")
+    if sent and None in answers.values():
+        st.warning("Please answer all five questions.")
+    elif sent:
+        rating = {k: QUESTIONS[k][1][a] for k, a in answers.items()}
+        score = sum(rating[k] / 5 * w for k, w in WEIGHTS.items())
+        profile = "Conservative" if score < 40 else "Moderate" if score < 70 else "Aggressive"
+        st.metric("Risk score (out of 100)", f"{score:.0f}", profile, delta_color="off")
+
+        # Safety rules override the score
+        cautious = (rating["knowledge"] == 1 or rating["risk"] == 1 or rating["loss"] == 1
+                    or answers["goal"] == "Preserving capital")
+        if rating["horizon"] == 0:
+            st.warning("Your time period is under 1 month. Consider not committing money to a DeFi strategy yet.")
+        elif cautious or profile == "Conservative":
+            st.info("Strategy to study first: **automated yield optimisation** (moving funds between lending "
+                    "markets). Avoid concentrated liquidity and delta-neutral farming for now.")
+        elif profile == "Moderate":
+            st.info("Strategies to study: **automated yield optimisation**, then **concentrated liquidity** "
+                    "(main risk: impermanent loss).")
+        else:
+            st.info("Strategies to study: all three, including **delta-neutral yield farming** "
+                    "(main risks: hedging cost, funding changes, liquidation).")
+        st.caption("Educational guidance only, not financial advice. You can lose money in any DeFi strategy. "
+                   "This score covers investor suitability only, not market or protocol risk.")

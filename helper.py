@@ -2,7 +2,7 @@
 import requests
 import streamlit as st
 
-MODEL = "gemini-3.8-flash"   # change here, or set GEMINI_MODEL in Secrets
+MODEL = "gemini-3.5-flash-lite"   # change here, or set GEMINI_MODEL in Secrets
 LIMIT = 10                   # questions per visit, to protect the free quota
 
 # Instructions the chatbot always receives
@@ -54,10 +54,13 @@ def ask_gemini(history, key):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{secret('GEMINI_MODEL', MODEL)}:generateContent"
     body = {"system_instruction": {"parts": [{"text": RULES}]},
             "contents": [{"role": r, "parts": [{"text": t}]} for r, t in history]}
-    reply = requests.post(url, json=body, headers={"x-goog-api-key": key}, timeout=30)
+    reply = requests.post(url, json=body, headers={"x-goog-api-key": key}, timeout=60)
     reply.raise_for_status()
     parts = reply.json()["candidates"][0]["content"]["parts"]
-    return "".join(p.get("text", "") for p in parts)
+    text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+    if not text:
+        raise ValueError("empty answer")
+    return text
 
 
 def guide_and_chat():
@@ -85,10 +88,15 @@ def guide_and_chat():
             else:
                 try:
                     turn = ("user", question.strip())
-                    answer = ask_gemini(history[-6:] + [turn], key)
+                    with st.spinner("Thinking..."):
+                        answer = ask_gemini(history[-6:] + [turn], key)
                     history += [turn, ("model", answer)]
-                except (requests.RequestException, KeyError, IndexError, ValueError):
-                    st.error("The assistant could not answer. Try again in a minute.")
+                except requests.HTTPError as e:  # Google refused the request
+                    st.error(f"Gemini error {e.response.status_code}: {e.response.text[:200]}")
+                except requests.RequestException:
+                    st.error("Gemini took too long or could not be reached. Try again.")
+                except (KeyError, IndexError, ValueError):
+                    st.error("Gemini sent back an empty answer. Try rewording the question.")
         # Newest question and answer first
         for i in range(len(history) - 2, -1, -2):
             st.markdown(f"**You:** {history[i][1]}")
